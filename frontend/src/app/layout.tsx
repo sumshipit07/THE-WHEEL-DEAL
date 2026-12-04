@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
-import { Big_Shoulders, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 
-const inter = Inter({
+// Inter, loaded from src/app/fonts (no Google Fonts download at compile time)
+const inter = localFont({
+  src: "./fonts/Inter-Variable.ttf",
   variable: "--font-inter",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
-const bigShoulders = Big_Shoulders({
+// Big Shoulders, loaded from src/app/fonts (used by the .font-display class)
+const bigShoulders = localFont({
+  src: "./fonts/BigShoulders-Variable.ttf",
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: "100 900",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -27,10 +32,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-     <body className={`${inter.variable} ${bigShoulders.variable}`}>
-  <Navbar />
-  {children}
-</body>
+      <body className={`${inter.variable} ${bigShoulders.variable}`}>
+        <Navbar />
+        {children}
+      </body>
     </html>
   );
 }

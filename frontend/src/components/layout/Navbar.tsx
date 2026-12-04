@@ -47,20 +47,20 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop Actions */}
+          {/* Desktop Actions: account entry points */}
           <div className="hidden items-center gap-3 md:flex">
             <Link
-              href="/list-your-vehicle"
+              href="/signup"
               className="rounded-md border border-[var(--border)] px-4 py-2 text-sm font-medium transition-colors hover:bg-[var(--surface)]"
             >
-              List Your Vehicle
+              Sign Up
             </Link>
 
             <Link
-              href="/browse"
+              href="/login"
               className="rounded-md bg-[var(--teal)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--teal-deep)]"
             >
-              Find a Ride
+              Log In
             </Link>
           </div>
 
@@ -106,20 +106,21 @@ export default function Navbar() {
 
               <div className="my-2 border-t border-[var(--border)]" />
 
+              {/* Account entry points */}
               <Link
-                href="/list-your-vehicle"
+                href="/signup"
                 onClick={closeMenu}
                 className="rounded-md border border-[var(--border)] px-4 py-3 text-center text-sm font-medium transition-colors hover:bg-[var(--surface)]"
               >
-                List Your Vehicle
+                Sign Up
               </Link>
 
               <Link
-                href="/browse"
+                href="/login"
                 onClick={closeMenu}
                 className="rounded-md bg-[var(--teal)] px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[var(--teal-deep)]"
               >
-                Find a Ride
+                Log In
               </Link>
             </div>
           </div>

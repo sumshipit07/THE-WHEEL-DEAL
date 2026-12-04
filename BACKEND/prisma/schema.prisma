@@ -1,0 +1,123 @@
+// THE WHEEL DEAL - database schema (Supabase PostgreSQL)
+// Prisma owns the tables in the "public" schema.
+// Supabase-only pieces (signup trigger, RLS, storage bucket) live in prisma/sql/supabase_setup.sql
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection used by the app
+  directUrl = env("DIRECT_URL")   // direct connection used by migrations
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  OWNER
+  RENTER
+  ADMIN
+
+  @@map("user_role")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+
+  @@map("account_status")
+}
+
+enum VehicleType {
+  scooter
+  bike
+  car
+
+  @@map("vehicle_type")
+}
+
+enum FuelType {
+  petrol
+  diesel
+  electric
+  cng
+  hybrid
+
+  @@map("fuel_type")
+}
+
+enum Transmission {
+  manual
+  automatic
+
+  @@map("transmission_type")
+}
+
+// ---------- Users ----------
+
+// One row per Supabase Auth user. id is the same UUID as auth.users.id.
+// Rows are created by the signup trigger, never by the API directly.
+model User {
+  id            String        @id @db.Uuid
+  email         String        @unique
+  fullName      String        @default("") @map("full_name")
+  phone         String?       @unique
+  accountStatus AccountStatus @default(ACTIVE) @map("account_status")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  roles    UserRole[]
+  vehicles Vehicle[]
+
+  @@map("users")
+}
+
+// What a user is allowed to act as. A user with both roles has two rows.
+model UserRole {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      Role
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@map("user_roles")
+}
+
+// ---------- Vehicles ----------
+
+model Vehicle {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId         String        @map("owner_id") @db.Uuid
+  title           String
+  description     String?
+  vehicleType     VehicleType   @map("vehicle_type")
+  brand           String?
+  model           String?
+  year            Int?
+  fuelType        FuelType?     @map("fuel_type")
+  transmission    Transmission?
+  pricePerHour    Decimal       @map("price_per_hour") @db.Decimal(10, 2)
+  pricePerDay     Decimal?      @map("price_per_day") @db.Decimal(10, 2)
+  securityDeposit Decimal       @default(0) @map("security_deposit") @db.Decimal(10, 2)
+  latitude        Float
+  longitude       Float
+  address         String?
+  city            String?
+  images          String[]      @default([])
+  isAvailable     Boolean       @default(true) @map("is_available")
+  isVerified      Boolean       @default(false) @map("is_verified")
+  archivedAt      DateTime?     @map("archived_at") @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([ownerId])
+  @@index([vehicleType])
+  @@index([isAvailable, archivedAt])
+  @@map("vehicles")
+}

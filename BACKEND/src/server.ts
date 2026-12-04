@@ -1,22 +1,32 @@
 import app from "./app";
 import { env } from "./config/env";
-import { connectDB } from "./config/db";
+import { connectDatabase, disconnectDatabase } from "./config/prisma";
+import { logger } from "./shared/logging/logger";
 
-const PORT = env.PORT || 5000;
+async function startServer() {
+    try {
+        // 1. make sure PostgreSQL is reachable before accepting requests
+        await connectDatabase();
+        logger.info("PostgreSQL (Supabase) connected");
 
-const startServer = async () => {
-  try {
-    await connectDB(); // ✅ WAIT for DB
+        // 2. start listening
+        const server = app.listen(env.PORT, function () {
+            logger.info(`Server running on port ${env.PORT}`);
+        });
 
-    console.log("MongoDB Connected");
-
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-    });
-
-  } catch (error) {
-    console.error("Failed to start server:", error);
-  }
-};
+        // 3. on Ctrl+C or a platform shutdown: stop new requests, close the DB, exit
+        const shutdown = async function () {
+            logger.info("Shutting down...");
+            server.close();
+            await disconnectDatabase();
+            process.exit(0);
+        };
+        process.on("SIGINT", shutdown);
+        process.on("SIGTERM", shutdown);
+    } catch (error) {
+        logger.error({ err: error }, "Failed to start server");
+        process.exit(1);
+    }
+}
 
 startServer();
