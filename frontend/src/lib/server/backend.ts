@@ -28,6 +28,57 @@ function jsonError(status: number, code: string, message: string) {
     );
 }
 
+// Optional list of allowed site addresses, e.g. "https://the-wheel-deal-frontend.onrender.com".
+// Several can be given, separated by commas. When it is empty, the address is worked out
+// from the request's Host header instead.
+const APP_ORIGINS: string[] = [];
+for (const value of (process.env.APP_ORIGIN || "").split(",")) {
+    if (value.trim() !== "") {
+        APP_ORIGINS.push(value.trim());
+    }
+}
+
+// Is this request coming from a page on our own site?
+// Behind a hosting proxy (Render, Vercel...) request.url can show an internal address,
+// so we compare the browser's Origin header with the public Host header instead.
+function isSameOrigin(request: Request): boolean {
+    // 1. The browser always sends Origin on POST requests.
+    const origin = request.headers.get("origin");
+    if (!origin) {
+        return false;
+    }
+
+    let originUrl: URL;
+    try {
+        originUrl = new URL(origin);
+    } catch {
+        return false;
+    }
+
+    // 2. If allowed addresses are configured, the origin must be one of them.
+    if (APP_ORIGINS.length > 0) {
+        for (const allowed of APP_ORIGINS) {
+            try {
+                if (new URL(allowed).origin === originUrl.origin) {
+                    return true;
+                }
+            } catch {
+                // ignore a badly written entry
+            }
+        }
+        return false;
+    }
+
+    // 3. Otherwise compare with the public host the request was sent to.
+    let host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+    host = host.split(",")[0].trim();
+    if (!host) {
+        return false;
+    }
+
+    return originUrl.host === host;
+}
+
 export async function proxyAuthRequest(
     request: Request,
     endpoint: string,
@@ -38,21 +89,9 @@ export async function proxyAuthRequest(
         return jsonError(404, "NOT_FOUND", "Endpoint not found.");
     }
 
-    // Reject requests from a different origin.
-    const origin = request.headers.get("origin");
-
-    if (!origin) {
-        return jsonError(403, "INVALID_ORIGIN", "Request origin is required.");
-    }
-
-    try {
-        const requestOrigin = new URL(request.url).origin;
-
-        if (new URL(origin).origin !== requestOrigin) {
-            return jsonError(403, "INVALID_ORIGIN", "Request origin is not allowed.");
-        }
-    } catch {
-        return jsonError(403, "INVALID_ORIGIN", "Request origin is invalid.");
+    // Reject requests from a different origin (protects against cross-site requests).
+    if (!isSameOrigin(request)) {
+        return jsonError(403, "INVALID_ORIGIN", "Request origin is not allowed.");
     }
 
     if (!BACKEND_URL) {
